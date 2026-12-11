@@ -16,8 +16,9 @@ Releases are cut by pushing a tag; note that the tag names carry a dot after the
 - Live charging status per wallbox: a `Ladestatus` enum sensor (available,
   waiting for solar surplus, connected, charging solar/fast, error, offline,
   unknown) built from `EV_STATE_CODE`, power, error codes, `CONNECTION` and the
-  charging mode, with `CP_STATE_CODE` only as a fallback because it can stick at
-  `UNAVAILABLE`. Translated states (en/de) and attributes for dashboard cards.
+  charging mode. `CP_STATE_CODE` (the wallbox's availability, where `UNAVAILABLE`
+  means not free for a new vehicle) is only a fallback. Translated states (en/de)
+  and attributes for dashboard cards.
 - Derived sensors `Ladevorgang Energie` (kWh), `Ladedauer` (shown in minutes)
   and `Ladephasen` (phases carrying current).
 

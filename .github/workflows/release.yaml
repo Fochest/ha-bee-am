@@ -21,14 +21,40 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.event.inputs.tag || github.ref }}
+          fetch-depth: 0
 
       - name: Create release zip
         working-directory: custom_components/beaam
         run: zip -r "${{ github.workspace }}/beaam.zip" . -x "*.pyc" "__pycache__/*"
+
+      # The release text is what HACS and the HA update entity show as release
+      # notes, so take it from this version's section of CHANGELOG.md.
+      - name: Extract release notes from CHANGELOG.md
+        env:
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          version="${TAG#v.}"
+          version="${version#v}"
+          # Print the lines between this version's heading and the next one,
+          # without leading and trailing blank lines.
+          awk -v head="## [${version}]" '
+            index($0, "## [") == 1 { if (found) exit; if (index($0, head) == 1) { found = 1; next } }
+            found { line[++n] = $0; if ($0 != "") { if (!first) first = n; last = n } }
+            END { for (i = first; first && i <= last; i++) print line[i] }
+          ' CHANGELOG.md > release_notes.md
+          if [ ! -s release_notes.md ]; then
+            echo "::error::CHANGELOG.md has no section for ${version}"
+            exit 1
+          fi
+          prev=$(git tag --sort=-v:refname | grep -v -x "${TAG}" | head -n 1)
+          if [ -n "$prev" ]; then
+            printf '\n**Full Changelog**: https://github.com/%s/compare/%s...%s\n' "${{ github.repository }}" "$prev" "$TAG" >> release_notes.md
+          fi
+          cat release_notes.md
 
       - name: Create/update release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ github.event.inputs.tag || github.ref_name }}
           files: beaam.zip
-          generate_release_notes: true
+          body_path: release_notes.md
