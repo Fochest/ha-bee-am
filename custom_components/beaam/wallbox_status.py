@@ -8,12 +8,12 @@ NEOOM does not document the values of CP_STATE_CODE and EV_STATE_CODE. Seen on
 a Compleo Solo N+ so far: CP_STATE_CODE AVAILABLE / CHARGING / UNAVAILABLE,
 EV_STATE_CODE STANDBY / CONNECTED / CHARGING.
 
-With a vehicle connected, CP_STATE_CODE UNAVAILABLE matched two different OCPP
-states of the station: SuspendedEVSE (the Beaam paused charging, e.g. battery
-priority) and Finishing (the process has ended, the station waits for the cable
-to be unplugged). The Beaam API does not tell them apart, so the status below is
-built from EV_STATE_CODE and the measured power first, and uses CP_STATE_CODE
-only as a fallback.
+CP_STATE_CODE reads like the availability charging apps show: AVAILABLE = free,
+CHARGING = charging, UNAVAILABLE = not free for a new vehicle while the connected
+one is not charging. On a Compleo that covered both OCPP SuspendedEVSE (the
+Beaam paused charging, e.g. battery priority) and Finishing (process ended,
+waiting for unplug). The status below is therefore built from EV_STATE_CODE and
+the measured power first, and uses CP_STATE_CODE only as a fallback.
 """
 
 # Above this power a charging point counts as charging. Standby draw of the
