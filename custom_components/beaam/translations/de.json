@@ -31,6 +31,8 @@
           "available": "Frei",
           "waiting_for_solar": "Wartet auf Solarüberschuss",
           "connected": "Verbunden, lädt nicht",
+          "finished": "Beendet, Auto steckt noch",
+          "not_ready": "Nicht bereit",
           "charging_solar": "Lädt (Solar)",
           "charging_fast": "Lädt (Schnell)",
           "charging": "Lädt",
