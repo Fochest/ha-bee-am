@@ -193,7 +193,7 @@ On top of the raw values, every wallbox gets four derived sensors that make the 
 
 | Sensor | Content |
 |---|---|
-| **Ladestatus** (charging status) | One state instead of raw codes: available, waiting for solar surplus, connected (not charging), finished (vehicle still plugged in), not ready, charging (solar), charging (fast), charging, error, offline, unknown |
+| **Ladestatus** (charging status) | One state instead of raw codes: available, waiting for solar surplus, connected (not charging), charging (solar), charging (fast), charging, error, offline, unknown |
 | **Ladevorgang Energie** (session energy) | Energy of the current or last charging process in kWh (from `CHARGING_PROCESS_ENERGY`) |
 | **Ladedauer** (session duration) | Duration of the charging process, shown in minutes (from `CHARGING_TIME`) |
 | **Ladephasen** (phases) | Number of phases currently carrying current (0–3, from 1 A per phase) |
@@ -205,7 +205,7 @@ How the charging status is determined:
 - If the Beaam reports `CONNECTION = false`, it is **offline**; if the wallbox reports error codes, **error**.
 - From 100 W of charging power the wallbox counts as charging; the charging mode tells **charging (solar)** from **charging (fast)**.
 - Without power, `EV_STATE_CODE` decides: no vehicle → **available**; vehicle connected → **waiting for solar surplus** in solar mode, otherwise **connected, not charging** (car full or paused).
-- If the wallbox reports `CP_STATE_CODE = UNAVAILABLE`, it accepts no new charging process. With a vehicle plugged in this is **finished, vehicle still plugged in**: the process has ended and the station waits for the cable to be unplugged (on a Compleo this matches the OCPP state "Finishing"). Later solar surplus does **not** start a new process either. Remedy: unplug, wait longer than the wallbox's disconnect timeout (Compleo: 30 s) and plug in again. Without a vehicle the status is **not ready**. The status makes a good trigger for a notification.
+- `CP_STATE_CODE` is only a fallback. With a vehicle connected it often reads `UNAVAILABLE`, which can mean two things (observed on a Compleo via OCPP): either the Beaam has **paused** charging, for example because the battery has priority (OCPP `SuspendedEVSE`), or the charging process has **ended** and the station waits for the cable to be unplugged (OCPP `Finishing`). The Beaam API does not tell the two apart. In the second case, later solar surplus does not start a new process. So if the status shows **waiting for solar surplus** for a long time although there is enough surplus: unplug, wait longer than the wallbox's disconnect timeout (Compleo: 30 s) and plug in again.
 - NEOOM does not document the possible values of `CP_STATE_CODE` and `EV_STATE_CODE`; the mapping is based on observation, unknown values yield **unknown** instead of a wrong state.
 
 ### Switch charging mode (select)

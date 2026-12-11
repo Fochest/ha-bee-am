@@ -8,13 +8,12 @@ NEOOM does not document the values of CP_STATE_CODE and EV_STATE_CODE. Seen on
 a Compleo Solo N+ so far: CP_STATE_CODE AVAILABLE / CHARGING / UNAVAILABLE,
 EV_STATE_CODE STANDBY / CONNECTED / CHARGING.
 
-CP_STATE_CODE UNAVAILABLE with a vehicle still connected matched the station's
-own OCPP state "Finishing": the charging process has ended and the station waits
-for the cable to be unplugged. It starts no new process - not even for later
-solar surplus - until the vehicle has been disconnected longer than the
-station's disconnect timeout (30 s on a Compleo) and plugged in again. So it is
-reported as its own status. Otherwise the status is built from EV_STATE_CODE and
-the measured power first, and CP_STATE_CODE is only a fallback.
+With a vehicle connected, CP_STATE_CODE UNAVAILABLE matched two different OCPP
+states of the station: SuspendedEVSE (the Beaam paused charging, e.g. battery
+priority) and Finishing (the process has ended, the station waits for the cable
+to be unplugged). The Beaam API does not tell them apart, so the status below is
+built from EV_STATE_CODE and the measured power first, and uses CP_STATE_CODE
+only as a fallback.
 """
 
 # Above this power a charging point counts as charging. Standby draw of the
@@ -27,8 +26,6 @@ PHASE_CURRENT_THRESHOLD_A = 1.0
 STATUS_AVAILABLE = "available"
 STATUS_WAITING_FOR_SOLAR = "waiting_for_solar"
 STATUS_CONNECTED = "connected"
-STATUS_FINISHED = "finished"
-STATUS_NOT_READY = "not_ready"
 STATUS_CHARGING_SOLAR = "charging_solar"
 STATUS_CHARGING_FAST = "charging_fast"
 STATUS_CHARGING = "charging"
@@ -40,8 +37,6 @@ STATUS_OPTIONS = [
     STATUS_AVAILABLE,
     STATUS_WAITING_FOR_SOLAR,
     STATUS_CONNECTED,
-    STATUS_FINISHED,
-    STATUS_NOT_READY,
     STATUS_CHARGING_SOLAR,
     STATUS_CHARGING_FAST,
     STATUS_CHARGING,
@@ -56,7 +51,6 @@ MODE_FAST = "FAST_CHARGING"
 _EV_PLUGGED = {"CONNECTED", "CHARGING", "SUSPENDED", "SUSPENDEDEV", "SUSPENDEDEVSE"}
 _EV_UNPLUGGED = {"STANDBY", "DISCONNECTED", "AVAILABLE"}
 _CP_FAULT = {"FAULTED", "ERROR", "FAULTY"}
-_CP_BLOCKED = {"UNAVAILABLE"}
 
 
 def state_map(payload):
@@ -115,10 +109,6 @@ def charging_status(states, mode=None):
         plugged = False
     elif cp == "CHARGING":
         plugged = True
-
-    if cp in _CP_BLOCKED:
-        # The station takes no new charging process in this state.
-        return STATUS_FINISHED if plugged else STATUS_NOT_READY
 
     if plugged is None:
         return STATUS_UNKNOWN

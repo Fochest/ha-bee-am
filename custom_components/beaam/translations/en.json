@@ -31,8 +31,6 @@
           "available": "Available",
           "waiting_for_solar": "Waiting for solar surplus",
           "connected": "Connected, not charging",
-          "finished": "Finished, vehicle still plugged in",
-          "not_ready": "Not ready",
           "charging_solar": "Charging (solar)",
           "charging_fast": "Charging (fast)",
           "charging": "Charging",

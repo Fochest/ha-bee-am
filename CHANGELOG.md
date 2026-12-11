@@ -14,13 +14,10 @@ Releases are cut by pushing a tag; note that the tag names carry a dot after the
 ### Added
 
 - Live charging status per wallbox: a `Ladestatus` enum sensor (available,
-  waiting for solar surplus, connected, finished, not ready, charging
-  solar/fast, error, offline, unknown) built from `EV_STATE_CODE`, power, error
-  codes, `CONNECTION`, `CP_STATE_CODE` and the charging mode. `CP_STATE_CODE =
-  UNAVAILABLE` with a vehicle plugged in is reported as `finished`: on a Compleo
-  it matches the OCPP state Finishing, in which no new charging process starts,
-  not even for later solar surplus, until the vehicle is unplugged for longer
-  than the disconnect timeout. Translated states (en/de) and attributes for dashboard cards.
+  waiting for solar surplus, connected, charging solar/fast, error, offline,
+  unknown) built from `EV_STATE_CODE`, power, error codes, `CONNECTION` and the
+  charging mode, with `CP_STATE_CODE` only as a fallback because it can stick at
+  `UNAVAILABLE`. Translated states (en/de) and attributes for dashboard cards.
 - Derived sensors `Ladevorgang Energie` (kWh), `Ladedauer` (shown in minutes)
   and `Ladephasen` (phases carrying current).
 
