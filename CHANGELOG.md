@@ -13,14 +13,23 @@ Releases are cut by pushing a tag; note that the tag names carry a dot after the
 
 ### Added
 
-- Live charging status per wallbox: a `Ladestatus` enum sensor (available,
-  waiting for solar surplus, connected, charging solar/fast, error, offline,
-  unknown) built from `EV_STATE_CODE`, power, error codes, `CONNECTION` and the
-  charging mode. `CP_STATE_CODE` (the wallbox's availability, where `UNAVAILABLE`
-  means not free for a new vehicle) is only a fallback. Translated states (en/de)
-  and attributes for dashboard cards.
-- Derived sensors `Ladevorgang Energie` (kWh), `Ladedauer` (shown in minutes)
-  and `Ladephasen` (phases carrying current).
+- See at a glance what your wallbox is doing. A new sensor **Ladestatus**
+  (charging status) shows one plain state instead of technical codes:
+  available, waiting for solar surplus, connected but not charging, charging
+  (solar), charging (fast), error or offline. The states are shown in English
+  or German, depending on your Home Assistant language.
+- Three new sensors for the current charging session: **Ladevorgang Energie**
+  (energy charged in kWh), **Ladedauer** (charging time) and **Ladephasen**
+  (number of phases in use).
+- The charging status also carries power, energy, time and phases as
+  attributes, handy for a dashboard card.
+
+### Good to know
+
+- If the status stays on "waiting for solar surplus" although there is enough
+  sun, the charging session may already have ended. Unplug the car, wait at
+  least 30 seconds and plug it back in.
+- The README explains how the status is determined.
 
 ## [0.5.3] - 2026-11-02
 
