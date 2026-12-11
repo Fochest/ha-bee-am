@@ -187,6 +187,26 @@ Hinweise:
 - `CONSUMED_ENERGY_ACTUAL` und `CHARGING_PROCESS_ENERGY` beziehen sich auf den **aktuellen Ladevorgang** und werden daher als `total` (nicht `total_increasing`) klassifiziert, da sie mit jedem neuen Vorgang zurückgesetzt werden.
 - Mehrere Wallboxen werden parallel abgefragt; der Ausfall einer einzelnen Wallbox verhindert nicht die Aktualisierung der übrigen Sensoren.
 
+### Live-Status des Ladevorgangs
+
+Zusätzlich zu den Rohwerten legt die Integration je Wallbox vier abgeleitete Sensoren an, die den Ladevorgang lesbar machen:
+
+| Sensor | Inhalt |
+|---|---|
+| **Ladestatus** | Ein Zustand statt der Rohcodes: Frei, Wartet auf Solarüberschuss, Verbunden (lädt nicht), Lädt (Solar), Lädt (Schnell), Lädt, Fehler, Offline, Unbekannt |
+| **Ladevorgang Energie** | Energie des laufenden bzw. letzten Ladevorgangs in kWh (aus `CHARGING_PROCESS_ENERGY`) |
+| **Ladedauer** | Dauer des Ladevorgangs, angezeigt in Minuten (aus `CHARGING_TIME`) |
+| **Ladephasen** | Anzahl der Phasen, die gerade Strom führen (0–3, ab 1 A je Phase) |
+
+Der Ladestatus trägt zusätzlich die Attribute `power_kw`, `session_energy_kwh`, `session_duration` (h:mm), `phases`, `charging_mode` sowie die Rohcodes `cp_state_code` und `ev_state_code` – praktisch für eine Dashboard-Karte.
+
+So wird der Ladestatus ermittelt:
+
+- Liefert der Beaam `CONNECTION = false`, heißt er **Offline**; meldet die Wallbox Fehlercodes, **Fehler**.
+- Ab 100 W Ladeleistung gilt die Wallbox als ladend; der Lademodus entscheidet zwischen **Lädt (Solar)** und **Lädt (Schnell)**.
+- Ohne Leistung entscheidet `EV_STATE_CODE`: kein Fahrzeug → **Frei**; Fahrzeug verbunden → im Solar-Modus **Wartet auf Solarüberschuss**, sonst **Verbunden, lädt nicht** (Auto voll oder pausiert).
+- `CP_STATE_CODE` dient nur als Rückfall, weil er bei manchen Wallboxen dauerhaft auf `UNAVAILABLE` hängt, obwohl die Station arbeitet. NEOOM dokumentiert die möglichen Werte beider Codes nicht; unbekannte Werte ergeben **Unbekannt** statt eines falschen Zustands.
+
 ### Lademodus umschalten (Select)
 
 Für jede Wallbox mit dem Setting `OPERATING_MODE_EMS` wird zusätzlich eine **`select`-Entität „Lademodus"** angelegt. Damit lässt sich der Lademodus direkt aus Home Assistant umschalten (schreibt via `PUT /things/{thingId}/settings`):

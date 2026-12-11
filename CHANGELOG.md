@@ -9,6 +9,18 @@ Releases are cut by pushing a tag; note that the tag names carry a dot after the
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-11
+
+### Added
+
+- Live charging status per wallbox: a `Ladestatus` enum sensor (available,
+  waiting for solar surplus, connected, charging solar/fast, error, offline,
+  unknown) built from `EV_STATE_CODE`, power, error codes, `CONNECTION` and the
+  charging mode, with `CP_STATE_CODE` only as a fallback because it can stick at
+  `UNAVAILABLE`. Translated states (en/de) and attributes for dashboard cards.
+- Derived sensors `Ladevorgang Energie` (kWh), `Ladedauer` (shown in minutes)
+  and `Ladephasen` (phases carrying current).
+
 ## [0.5.3] - 2026-11-02
 
 ### Changed
@@ -224,7 +236,8 @@ manually enabled one of those sensors need to point at the binary sensor.
   with units and device classes, fraction values converted from decimal to
   percent, and a config flow taking the Beaam address and bearer token.
 
-[Unreleased]: https://github.com/Fochest/ha-bee-am/compare/v.0.5.3...HEAD
+[Unreleased]: https://github.com/Fochest/ha-bee-am/compare/v.0.6.0...HEAD
+[0.6.0]: https://github.com/Fochest/ha-bee-am/compare/v.0.5.3...v.0.6.0
 [0.5.3]: https://github.com/Fochest/ha-bee-am/compare/v.0.5.2...v.0.5.3
 [0.5.2]: https://github.com/Fochest/ha-bee-am/compare/v.0.5.1...v.0.5.2
 [0.5.1]: https://github.com/Fochest/ha-bee-am/compare/v.0.5.0...v.0.5.1

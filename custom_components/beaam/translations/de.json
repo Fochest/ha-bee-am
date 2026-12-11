@@ -23,5 +23,22 @@
     "abort": {
       "already_configured": "Dieser Beaam ist bereits eingerichtet."
     }
+  },
+  "entity": {
+    "sensor": {
+      "charging_status": {
+        "state": {
+          "available": "Frei",
+          "waiting_for_solar": "Wartet auf Solarüberschuss",
+          "connected": "Verbunden, lädt nicht",
+          "charging_solar": "Lädt (Solar)",
+          "charging_fast": "Lädt (Schnell)",
+          "charging": "Lädt",
+          "error": "Fehler",
+          "offline": "Offline",
+          "unknown": "Unbekannt"
+        }
+      }
+    }
   }
 }

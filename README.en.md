@@ -187,6 +187,26 @@ Notes:
 - `CONSUMED_ENERGY_ACTUAL` and `CHARGING_PROCESS_ENERGY` refer to the **current charging session** and are therefore classified as `total` (not `total_increasing`), as they reset with every new session.
 - Multiple wallboxes are queried in parallel; the failure of a single wallbox does not prevent the remaining sensors from updating.
 
+### Live charging status
+
+On top of the raw values, every wallbox gets four derived sensors that make the charging process readable:
+
+| Sensor | Content |
+|---|---|
+| **Ladestatus** (charging status) | One state instead of raw codes: available, waiting for solar surplus, connected (not charging), charging (solar), charging (fast), charging, error, offline, unknown |
+| **Ladevorgang Energie** (session energy) | Energy of the current or last charging process in kWh (from `CHARGING_PROCESS_ENERGY`) |
+| **Ladedauer** (session duration) | Duration of the charging process, shown in minutes (from `CHARGING_TIME`) |
+| **Ladephasen** (phases) | Number of phases currently carrying current (0–3, from 1 A per phase) |
+
+The charging status also carries the attributes `power_kw`, `session_energy_kwh`, `session_duration` (h:mm), `phases`, `charging_mode` and the raw codes `cp_state_code` and `ev_state_code` — handy for a dashboard card.
+
+How the charging status is determined:
+
+- If the Beaam reports `CONNECTION = false`, it is **offline**; if the wallbox reports error codes, **error**.
+- From 100 W of charging power the wallbox counts as charging; the charging mode tells **charging (solar)** from **charging (fast)**.
+- Without power, `EV_STATE_CODE` decides: no vehicle → **available**; vehicle connected → **waiting for solar surplus** in solar mode, otherwise **connected, not charging** (car full or paused).
+- `CP_STATE_CODE` is only a fallback, because on some wallboxes it sticks at `UNAVAILABLE` while the station works. NEOOM does not document the possible values of either code; unknown values yield **unknown** instead of a wrong state.
+
 ### Switch charging mode (select)
 
 For every wallbox that exposes the `OPERATING_MODE_EMS` setting, a **`select` entity "Lademodus" (charging mode)** is created as well. It lets you switch the charging mode straight from Home Assistant (writes via `PUT /things/{thingId}/settings`):

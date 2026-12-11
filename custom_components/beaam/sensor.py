@@ -1,4 +1,5 @@
 from homeassistant.components.sensor import (
+    SensorDeviceClass,
     SensorEntity,
     SensorStateClass,
 )
@@ -12,7 +13,8 @@ from homeassistant.const import (
     UnitOfTime,
     PERCENTAGE,
 )
-from .const import DOMAIN, SITE_CONNECTIVITY_KEYS
+from .const import CHARGING_MODE_SETTING, DOMAIN, SITE_CONNECTIVITY_KEYS
+from . import wallbox_status
 
 # Mapping von Beaam-Keys auf Einheit & Device Class
 SENSOR_DEFINITIONS = {
@@ -92,6 +94,14 @@ async def async_setup_entry(hass, entry, async_add_entities):
             key = state["key"]
             if key in CHARGING_POINT_SENSOR_DEFINITIONS:
                 sensors.append(BeaamChargingPointSensor(coordinator, thing_id, key))
+        sensors.extend(
+            [
+                BeaamWallboxStatusSensor(coordinator, thing_id),
+                BeaamWallboxSessionEnergySensor(coordinator, thing_id),
+                BeaamWallboxSessionDurationSensor(coordinator, thing_id),
+                BeaamWallboxPhasesSensor(coordinator, thing_id),
+            ]
+        )
 
     async_add_entities(sensors)
 
@@ -213,3 +223,115 @@ class BeaamChargingPointSensor(CoordinatorEntity, SensorEntity):
             "manufacturer": "NEOOM",
             "model": "CHARGING_POINT_AC",
         }
+
+
+class _BeaamWallboxDerivedSensor(CoordinatorEntity, SensorEntity):
+    """Base for values derived from a charging point's raw states."""
+
+    _suffix = None  # entity name and unique_id part
+    # Named relative to the wallbox device, so HA shows e.g. "<device> Ladestatus"
+    # and follows a renamed device instead of repeating the thing ID.
+    _attr_has_entity_name = True
+
+    def __init__(self, coordinator, thing_id):
+        super().__init__(coordinator)
+        self._thing_id = thing_id
+
+    @property
+    def name(self):
+        return self._suffix
+
+    @property
+    def unique_id(self):
+        return f"beaam_wallbox_{self._thing_id}_{self._suffix.lower()}"
+
+    def _states(self):
+        cp = self.coordinator.data.get("charging_points", {}).get(self._thing_id)
+        return wallbox_status.state_map(cp) if cp else {}
+
+    def _mode(self):
+        payload = self.coordinator.data.get("charging_point_settings", {}).get(self._thing_id, {})
+        for setting in payload.get("settings", []):
+            if setting.get("key") == CHARGING_MODE_SETTING:
+                return setting.get("value")
+        return None
+
+    @property
+    def device_info(self):
+        return {
+            "identifiers": {(DOMAIN, f"wallbox_{self._thing_id}")},
+            "name": f"Beaam Wallbox {self._thing_id[:8]}",
+            "manufacturer": "NEOOM",
+            "model": "CHARGING_POINT_AC",
+        }
+
+
+class BeaamWallboxStatusSensor(_BeaamWallboxDerivedSensor):
+    """Readable charging status: free, waiting for solar, charging, ..."""
+
+    _suffix = "Ladestatus"
+    _attr_device_class = SensorDeviceClass.ENUM
+    _attr_options = wallbox_status.STATUS_OPTIONS
+    _attr_translation_key = "charging_status"
+
+    @property
+    def native_value(self):
+        return wallbox_status.charging_status(self._states(), self._mode())
+
+    @property
+    def extra_state_attributes(self):
+        states = self._states()
+        power = states.get("ACTIVE_POWER")
+        return {
+            "power_kw": round(power / 1000, 2) if isinstance(power, (int, float)) else None,
+            "session_energy_kwh": wallbox_status.session_energy_kwh(states),
+            "session_duration": wallbox_status.session_duration_text(states),
+            "phases": wallbox_status.active_phases(states),
+            "charging_mode": self._mode(),
+            "cp_state_code": states.get("CP_STATE_CODE"),
+            "ev_state_code": states.get("EV_STATE_CODE"),
+        }
+
+
+class BeaamWallboxSessionEnergySensor(_BeaamWallboxDerivedSensor):
+    """Energy of the current (or last) charging process in kWh."""
+
+    _suffix = "Ladevorgang Energie"
+    _attr_device_class = SensorDeviceClass.ENERGY
+    _attr_state_class = SensorStateClass.TOTAL
+    _attr_native_unit_of_measurement = UnitOfEnergy.KILO_WATT_HOUR
+    _attr_suggested_display_precision = 2
+
+    @property
+    def unique_id(self):
+        return f"beaam_wallbox_{self._thing_id}_ladevorgang_energie"
+
+    @property
+    def native_value(self):
+        return wallbox_status.session_energy_kwh(self._states())
+
+
+class BeaamWallboxSessionDurationSensor(_BeaamWallboxDerivedSensor):
+    """Duration of the current charging process, shown in minutes."""
+
+    _suffix = "Ladedauer"
+    _attr_device_class = SensorDeviceClass.DURATION
+    _attr_native_unit_of_measurement = UnitOfTime.SECONDS
+    _attr_suggested_unit_of_measurement = UnitOfTime.MINUTES
+    _attr_suggested_display_precision = 0
+
+    @property
+    def native_value(self):
+        value = self._states().get("CHARGING_TIME")
+        return value if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+class BeaamWallboxPhasesSensor(_BeaamWallboxDerivedSensor):
+    """Number of phases currently carrying charging current."""
+
+    _suffix = "Ladephasen"
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    @property
+    def native_value(self):
+        return wallbox_status.active_phases(self._states())
